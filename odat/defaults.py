@@ -1,3 +1,4 @@
+"""The `defaults` module of odat."""
 import os
 
 

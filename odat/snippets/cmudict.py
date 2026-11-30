@@ -1,3 +1,4 @@
+"""The `cmudict` module of odat."""
 # Note: You may want to use cmudict instead (pip install cmudict -- https://github.com/prosegrinder/python-cmudict)
 #   (Unless you want to parse the raw data yourself)
 

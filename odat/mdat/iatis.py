@@ -1,3 +1,4 @@
+"""The `iatis` module of odat."""
 import os
 from itertools import chain
 from collections import Counter
