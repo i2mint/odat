@@ -1,3 +1,4 @@
+"""The `phone_digits` module of odat."""
 from py2store.slib.s_zipfile import ZipReader
 from py2store import wrap_kvs, filt_iter
 import soundfile as sf

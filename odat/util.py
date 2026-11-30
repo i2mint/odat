@@ -1,3 +1,4 @@
+"""The `util` module of odat."""
 import os
 import importlib_resources  # replace when moving to 3.9+
 

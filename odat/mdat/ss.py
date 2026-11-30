@@ -1,3 +1,4 @@
+"""The `ss` module of odat."""
 from functools import partial
 from collections import deque
 from itertools import dropwhile, islice, chain

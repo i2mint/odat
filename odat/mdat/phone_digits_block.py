@@ -1,3 +1,4 @@
+"""The `phone_digits_block` module of odat."""
 from py2store import myconfigs
 from py2store.stores.local_store import RelativeDirPathFormatKeys, PickleStore
 from hear.session_block_stores import BlockWfStore, ScoopAnnotationsStore

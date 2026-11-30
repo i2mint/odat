@@ -1,3 +1,4 @@
+"""The `spectro` module of odat."""
 import numpy as np
 from numpy import array, hanning, fft  # TODO: Get rid of this once we use C-based spectr
 from numpy.core.multiarray import zeros

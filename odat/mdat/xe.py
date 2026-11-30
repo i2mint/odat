@@ -1,3 +1,4 @@
+"""The `xe` module of odat."""
 import os
 from functools import partial
 from py2store import myconfigs

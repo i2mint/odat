@@ -1,3 +1,4 @@
+"""The `conveyor_belts_01` module of odat."""
 from py2store import FilesOfZip, filt_iter, wrap_kvs, lazyprop
 import soundfile as sf
 from io import BytesIO

@@ -1,3 +1,4 @@
+"""The `chunkers` module of odat."""
 from itertools import islice
 from typing import Optional
 from collections.abc import Iterable

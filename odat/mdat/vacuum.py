@@ -1,3 +1,4 @@
+"""The `vacuum` module of odat."""
 from py2store import myconfigs
 import numpy as np
 from functools import partial
