@@ -202,3 +202,46 @@ def test_the_log_says_what_was_decided_on():
     (use,) = log
     assert use.open_source_model is True and use.verified_at == "2026-01-01"
     assert use.terms_sha256 == sha256(b"the terms").hexdigest()
+
+
+def _edited(**changes):
+    base = dataset_license(
+        "d",
+        "CC-BY-4.0",
+        source_url="https://example.org/d",
+        terms_snapshot="CC BY 4.0",
+        verified_at="2026-01-01",
+    )
+    return replace(base, record=replace(base.record, **changes))
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"license_name": "CC BY-NC 4.0"},
+        {"license_name": "Creative Commons Attribution-NoDerivatives"},
+        {"source_url": "https://creativecommons.org/licenses/by-nc/4.0/"},
+        {"license_url": "HTTPS://CREATIVECOMMONS.ORG/LICENSES/BY-NC/4.0/"},
+        {"revenue_cap_usd": 1_000_000},
+        {"ai_training_ok": "no"},
+        {"commercial_ok": "no"},
+        {"derived_from_license_ids": ["unknown"]},
+        {"rights_verified": False},
+    ],
+    ids=lambda c: next(iter(c)),
+)
+def test_a_hand_edited_record_is_refused(changes):
+    assert training_refusals(_edited(**changes))
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {},
+        {"license_name": "CC BY"},
+        {"license_name": "Creative Commons Attribution 4.0 International"},
+        {"license_url": "http://creativecommons.org/licenses/by/4.0"},
+    ],
+)
+def test_a_record_that_agrees_with_itself_may_train(changes):
+    assert training_refusals(_edited(**changes)) == ()
