@@ -20,6 +20,7 @@ keywords = [
 ]
 authors = []
 dependencies = [
+    "dol",
     "importlib_resources",
 ]
 
@@ -138,6 +139,7 @@ python_versions = [
 pytest_args = [
     "--doctest-modules",
     "odat/licensing.py",
+    "odat/public_data.py",
     "odat/tests",
     "-v",
     "--tb=short",

@@ -153,3 +153,7 @@ KeyError                                  Traceback (most recent call last)
 ...
 KeyError: 'context.csv'
 ```
+
+## Public machine datasets
+
+`odat.public_data.DATASETS` lists public machine-sound and vibration datasets with the licence each came with; `.files(root)` reads a local copy (nothing is downloaded) and `.license` is what `odat.licensing.check_training_use` takes.
