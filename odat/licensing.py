@@ -190,12 +190,21 @@ def training_refusals(
     return tuple(refusals)
 
 
-#: The restrictions a licence's name or link can state: the id's token, and the wording
+#: The restrictions a licence's name or link can state, by the id's token: as words,
+#: and as letters run together (``BY-NC4.0``, ``NCSA``, ``N.C.``). Erring toward
+#: finding one: a wrong refusal can be overridden, a wrong permission cannot be undone
 _RESTRICTIONS = {
-    "NC": r"\bnc\b|non ?commercial",
-    "ND": r"\bnd\b|no ?deriv",
-    "SA": r"\bsa\b|share ?alike",
+    "NC": (
+        r"\bnc\b",
+        r"bync|ccnc|noncommercial|nocommercial|notforcommercial|researchonly",
+    ),
+    "ND": (r"\bnd\b", r"bynd|ncnd|noderiv|nonderiv"),
+    "SA": (r"\bsa\b", r"bysa|ncsa|sharealike"),
 }
+
+#: The part of a Creative Commons link that names the licence (a port, a ``deed`` or
+#: ``legalcode`` page and a query after it do not change which one)
+_CC_PATH = r"creativecommons\.org/(licenses|publicdomain)/([a-z+-]+)(/\d+\.\d+)?"
 
 
 def _contradicting_labels(record, licensing):
@@ -205,30 +214,34 @@ def _contradicting_labels(record, licensing):
     it states a restriction the id lacks. A Creative Commons link is compared, version
     included when the link gives one.
     """
-    license_id = record.license_id
+    license_id = record.license_id or "unknown"
     held = set(license_id.upper().split("-"))
     for field in ("license_name", "license_url"):
         text = getattr(record, field) or ""
         words = re.sub(r"[^a-z0-9]+", " ", text.lower())
-        if field == "license_url" and not re.search(r"\bcc0?\b|creativecommons", words):
-            continue
-        for token, pattern in _RESTRICTIONS.items():
-            if token not in held and re.search(pattern, words):
+        letters = re.sub(r"[^a-z]+", "", text.lower())
+        for token, (word, run) in _RESTRICTIONS.items():
+            if token not in held and (
+                re.search(word, words) or re.search(run, letters)
+            ):
                 yield f"{field} {text!r} states {token}, which {license_id!r} does not"
-    for field, cc_link in (
-        ("license_url", r"creativecommons\.org"),
-        ("license_name", r"creativecommons\.org/"),
-        ("source_url", r"creativecommons\.org/(licenses|publicdomain)/"),
-    ):
+    for field in ("license_url", "license_name", "source_url"):
         text = getattr(record, field) or ""
-        if not re.search(cc_link, text, re.IGNORECASE):
-            continue
-        said, _ = licensing.license_id_from_cc_url(text)
-        expected = license_id
-        if not re.search(r"/\d+\.\d+", text):  # a link without a version
-            said, expected = (re.sub(r"-\d+(\.\d+)?$", "", i) for i in (said, expected))
-        if said != expected:
-            yield f"{field} {text!r} does not match {license_id!r}"
+        link = re.search(_CC_PATH, text.lower())
+        if link:
+            kind, name, version = link.groups()
+            said, _ = licensing.license_id_from_cc_url(
+                f"https://creativecommons.org/{kind}/{name}{version or ''}/"
+            )
+            expected = license_id
+            if not version:
+                said, expected = (
+                    re.sub(r"-\d+(\.\d+)?$", "", i) for i in (said, expected)
+                )
+            if said != expected:
+                yield f"{field} {text!r} does not match {license_id!r}"
+        elif field == "license_url" and "creativecommons.org" in text.lower():
+            yield f"{field} {text!r} names no licence"
 
 
 def _default_log_path():
