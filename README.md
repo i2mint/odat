@@ -5,6 +5,24 @@ Tools to access raw and prepared sound/vibration data.
 Modules for prepping data, on a per data/project basis, 
 keeping modules self-contained as much as possible.
 
+## Licences and training use
+
+`odat.licensing` keeps a dataset's licence with it and refuses training use when the terms do not allow it (`pip install "odat[licences]"`; the licence policy is [foley](https://github.com/reeleehq/foley)'s).
+
+```python
+from odat.licensing import dataset_license, check_training_use
+
+data = dataset_license(
+    'my_bench', 'CC-BY-NC-4.0',
+    source_url='https://example.org/my_bench',
+    verified_at='2026-12-22',  # when someone read the terms; leave out if nobody did
+)
+check_training_use(data)  # raises TrainingUseRefused
+check_training_use(data, override_reason='written permission from the authors')
+```
+
+Non-commercial, no-derivatives, share-alike, evaluation-only, unknown and unverified licences are refused. An override needs a reason, which is appended to `~/.local/share/odat/training_overrides.jsonl` (or passed to your `record_override`). This is a record of what was read, not legal advice.
+
 # Examples
 
 A `dacc` is a data-accessor. It has methods that provide you with data, ready to use.
