@@ -24,5 +24,9 @@ def test_every_entry_is_verified_and_only_plain_attribution_may_train():
     from odat.licensing import training_refusals
 
     may_train = {n for n, d in DATASETS.items() if not training_refusals(d.license)}
-    assert may_train == {"bosch_cnc_machining", "ottawa_bearing_varying_speed"}
+    assert may_train == {
+        "bosch_cnc_machining",
+        "hanoi_hust_bearing",
+        "ottawa_bearing_varying_speed",
+    }
     assert all(d.license.record.rights_verified for d in DATASETS.values())
