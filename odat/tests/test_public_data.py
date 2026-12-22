@@ -11,6 +11,10 @@ def test_files_of_a_local_copy(tmp_path):
     (tmp_path / "data" / "a.h5").write_bytes(b"x")
     files = ds.files(str(tmp_path))
     assert list(files) == ["data/a.h5"] and files["data/a.h5"] == b"x"
+    with pytest.raises(AttributeError):  # reading only: the copy is never written
+        files["data/a.h5"] = b"y"
+    with pytest.raises(AttributeError):
+        del files["data/a.h5"]
     with pytest.raises(FileNotFoundError, match=ds.source_url):
         ds.files(str(tmp_path / "absent"))
 

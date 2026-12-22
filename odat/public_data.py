@@ -12,7 +12,8 @@ Its :attr:`~PublicDataset.license` record (which needs the ``licences`` extra) i
 what :func:`odat.licensing.check_training_use` takes::
 
     check_training_use(bosch.license)
-    for name, content in bosch.files('~/data/CNC_Machining').items():
+    # the terms cover the repository's data folder only; its code has another licence
+    for name, content in bosch.files('~/data/CNC_Machining/data').items():
         ...
 """
 
@@ -24,7 +25,8 @@ from dataclasses import dataclass
 class PublicDataset:
     """One public dataset: its origin, its terms and the files of a local copy.
 
-    :param terms: The terms as the originator wrote them on ``source_url``
+    :param terms: The terms as the originator wrote them on ``source_url``; they may
+        cover only part of what is there
     :param verified_at: The date ``terms`` were read there
     """
 
@@ -48,24 +50,24 @@ class PublicDataset:
         )
 
     def files(self, root=None):
-        """The files of a local copy, as a mapping from relative path to bytes.
+        """The files of a local copy, as a read-only mapping from path to bytes.
 
         :param root: The folder holding the copy (default: ``<ODAT_DIR>/<name>``)
         :raises FileNotFoundError: if there is no such folder
         """
-        from dol import Files
+        from dol import FilesReader
 
         if root is None:
             from odat import ojoin
 
             root = ojoin(self.name)
-        root = os.path.expanduser(root)
+        root = os.path.abspath(os.path.expanduser(root))
         if not os.path.isdir(root):
             raise FileNotFoundError(
                 f"No folder {root}. Get {self.name!r} from {self.source_url} "
                 "and put its files there."
             )
-        return Files(root)
+        return FilesReader(root)
 
 
 DATASETS = {
@@ -97,7 +99,8 @@ DATASETS = {
         PublicDataset(
             name="ottawa_bearing_varying_speed",
             license_id="CC-BY-4.0",
-            source_url="https://data.mendeley.com/datasets/v43hmbwxpm",
+            source_url="https://data.mendeley.com/datasets/v43hmbwxpm/2",
+            # the licence's name, then its description, both as Mendeley gives them
             terms=(
                 "Creative Commons Attribution 4.0 International (CC BY 4.0): You can "
                 "share, copy and modify this dataset so long as you give appropriate "
