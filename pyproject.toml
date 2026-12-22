@@ -27,7 +27,11 @@ dependencies = [
 Homepage = "https://github.com/i2mint/odat"
 
 [project.optional-dependencies]
+licences = [
+    "foley>=0.0.173",
+]
 dev = [
+    "foley>=0.0.173",
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "ruff>=0.1.0",
@@ -132,6 +136,9 @@ python_versions = [
     "3.12",
 ]
 pytest_args = [
+    "--doctest-modules",
+    "odat/licensing.py",
+    "odat/tests",
     "-v",
     "--tb=short",
     # broken before this CI existed (NameError on collection)

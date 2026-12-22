@@ -5,6 +5,25 @@ Tools to access raw and prepared sound/vibration data.
 Modules for prepping data, on a per data/project basis, 
 keeping modules self-contained as much as possible.
 
+## Licences and training use
+
+`odat.licensing` lets you record a dataset's licence and check it before training on it. Nothing calls the check for you: build the record and call it (`pip install "odat[licences] @ git+https://github.com/i2mint/odat"`; the licence policy is [foley](https://github.com/reeleehq/foley)'s).
+
+```python
+from odat.licensing import dataset_license, check_training_use
+
+data = dataset_license(
+    'my_bench', 'CC-BY-NC-4.0',
+    source_url='https://example.org/my_bench',
+    terms_snapshot='...the terms text, as read on that page...',
+    verified_at='2026-12-22',  # when someone read the terms; leave out if nobody did
+)
+check_training_use(data)  # raises TrainingUseRefused
+check_training_use(data, override_reason='written permission from the authors')
+```
+
+Non-commercial (even with `commercial=False`), no-derivatives, share-alike, evaluation-only and unverified licences are refused, as is any record without a source URL or a terms snapshot, and any id `foley` does not know (ids are case-sensitive; `Apache-2.0` is not in its table). The snapshot is not compared with the id: that is what `verified_at` attests. An override needs a reason, which is appended to `~/.local/share/odat/training_overrides.jsonl` (or passed to your `record_override`). This is a record of what was read, not legal advice.
+
 # Examples
 
 A `dacc` is a data-accessor. It has methods that provide you with data, ready to use.
