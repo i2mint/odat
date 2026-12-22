@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import replace
+from hashlib import sha256
 
 import pytest
 
@@ -21,6 +22,7 @@ URL = "https://example.org/invented"
 
 def _dataset(license_id, **kwargs):
     kwargs.setdefault("verified_at", "2026-01-01")
+    kwargs.setdefault("terms_snapshot", "invented terms")
     return dataset_license("invented", license_id, source_url=URL, **kwargs)
 
 
@@ -99,3 +101,104 @@ def test_no_record_no_use(tmp_path):
         check_training_use(
             _dataset("unknown"), override_reason="r", record_override=record
         )
+
+
+def _refused(dataset, **use):
+    try:
+        check_training_use(dataset, **use)
+    except TrainingUseRefused:
+        return True
+    return False
+
+
+def _with(dataset, **record_fields):
+    return replace(dataset, record=replace(dataset.record, **record_fields))
+
+
+@pytest.mark.parametrize(
+    "scope, allowed_uses",
+    [
+        ("open_source_only", {(True, True), (False, True)}),
+        ("nc_open_source_only", {(False, True)}),
+        ("none", set()),
+    ],
+)
+@pytest.mark.parametrize("field", ["ai_training_scope", "gen_ai_preference"])
+def test_scopes_through_the_gate(scope, allowed_uses, field):
+    preferences = {
+        "open_source_only": "open-source-models",
+        "nc_open_source_only": "noncommercial-open-source-models",
+        "none": "no-gen-ai",
+    }
+    value = scope if field == "ai_training_scope" else preferences[scope]
+    dataset = _with(_dataset("CC0-1.0"), **{field: value})
+    allowed = {
+        (commercial, open_source)
+        for commercial in (True, False)
+        for open_source in (True, False)
+        if not _refused(dataset, commercial=commercial, open_source_model=open_source)
+    }
+    assert allowed == allowed_uses
+
+
+def test_commercial_is_the_default_and_needs_commercial_rights():
+    dataset = _with(_dataset("CC0-1.0"), commercial_ok=False)
+    assert _refused(dataset)
+    assert not _refused(dataset, commercial=False)
+
+
+@pytest.mark.parametrize("name", ["commercial", "open_source_model"])
+@pytest.mark.parametrize("value", [None, "no", 0])
+def test_use_flags_must_be_booleans(name, value):
+    with pytest.raises(TypeError):
+        check_training_use(_dataset("CC0-1.0"), **{name: value})
+
+
+@pytest.mark.parametrize("blank", [None, "", "  "])
+def test_blank_date_means_unverified(blank):
+    assert _refused(_dataset("CC0-1.0", verified_at=blank))
+
+
+@pytest.mark.parametrize("bad", ["TODO", "never", "2999-01-01", "2026-01-01 nope"])
+def test_bad_date_is_an_error(bad):
+    with pytest.raises(ValueError):
+        _dataset("CC0-1.0", verified_at=bad)
+
+
+def test_non_string_date_is_an_error():
+    with pytest.raises(TypeError):
+        _dataset("CC0-1.0", verified_at=False)
+
+
+@pytest.mark.parametrize("verified_at", [None, "TODO"])
+def test_verified_flag_needs_a_date(verified_at):
+    assert _refused(_with(_dataset("CC0-1.0"), verified_at=verified_at))
+
+
+def test_evidence_is_required():
+    assert _refused(_dataset("CC0-1.0", terms_snapshot=" "))
+    assert _refused(_with(_dataset("CC0-1.0"), source_url=""))
+
+
+def test_a_label_is_not_a_grant():
+    assert _refused(_dataset("PDM-1.0"))
+
+
+def test_cc_url_must_match_the_id():
+    url = "https://creativecommons.org/licenses/by-nc/4.0/"
+    assert _refused(_with(_dataset("CC0-1.0"), license_url=url))
+    url = "https://creativecommons.org/licenses/by/4.0/"
+    assert not _refused(_with(_dataset("CC-BY-4.0"), license_url=url))
+
+
+def test_the_log_says_what_was_decided_on():
+    log = []
+    check_training_use(
+        _dataset("unknown", terms_snapshot="the terms"),
+        open_source_model=True,
+        override_reason="r",
+        record_override=log.append,
+    )
+    (use,) = log
+    assert use.open_source_model is True and use.verified_at == "2026-01-01"
+    assert use.terms_sha256 == sha256(b"the terms").hexdigest()
