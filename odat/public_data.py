@@ -70,6 +70,18 @@ class PublicDataset:
         return FilesReader(root)
 
 
+#: The licence's name, then its description, both as Mendeley gives them
+_MENDELEY_CC_BY_4 = (
+    "Creative Commons Attribution 4.0 International (CC BY 4.0): You can "
+    "share, copy and modify this dataset so long as you give appropriate "
+    "credit, provide a link to the CC BY license, and indicate if changes "
+    "were made, but you may not do so in a way that suggests the rights "
+    "holder has endorsed you or your use of the dataset. Note that further "
+    "permission may be required for any content within the dataset that "
+    "is identified as belonging to a third party."
+)
+
+
 DATASETS = {
     d.name: d
     for d in (
@@ -100,32 +112,15 @@ DATASETS = {
             name="ottawa_bearing_varying_speed",
             license_id="CC-BY-4.0",
             source_url="https://data.mendeley.com/datasets/v43hmbwxpm/2",
-            # the licence's name, then its description, both as Mendeley gives them
-            terms=(
-                "Creative Commons Attribution 4.0 International (CC BY 4.0): You can "
-                "share, copy and modify this dataset so long as you give appropriate "
-                "credit, provide a link to the CC BY license, and indicate if changes "
-                "were made, but you may not do so in a way that suggests the rights "
-                "holder has endorsed you or your use of the dataset. Note that further "
-                "permission may be required for any content within the dataset that "
-                "is identified as belonging to a third party."
-            ),
+            terms=_MENDELEY_CC_BY_4,
             verified_at="2026-12-22",
         ),
         PublicDataset(
-            name="hust_bearing",
+            # Hanoi University of Science and Technology; not the Huazhong set also called HUST
+            name="hanoi_hust_bearing",
             license_id="CC-BY-4.0",
             source_url="https://data.mendeley.com/datasets/cbv7jyx4p9/3",
-            # the licence's name, then its description, both as Mendeley gives them
-            terms=(
-                "Creative Commons Attribution 4.0 International (CC BY 4.0): You can "
-                "share, copy and modify this dataset so long as you give appropriate "
-                "credit, provide a link to the CC BY license, and indicate if changes "
-                "were made, but you may not do so in a way that suggests the rights "
-                "holder has endorsed you or your use of the dataset. Note that further "
-                "permission may be required for any content within the dataset that "
-                "is identified as belonging to a third party."
-            ),
+            terms=_MENDELEY_CC_BY_4,
             verified_at="2026-12-22",
         ),
     )
