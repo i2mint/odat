@@ -20,6 +20,7 @@ keywords = [
 ]
 authors = []
 dependencies = [
+    "dol",
     "importlib_resources",
 ]
 
