@@ -20,6 +20,7 @@ the person giving ``verified_at`` attests.
 import hashlib
 import json
 import os
+import re
 from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from typing import Callable, Optional
@@ -150,6 +151,8 @@ def training_refusals(
     license_id = record.license_id
     derived = licensing.apply_license_flags(replace(record))
     refusals = []
+    if record.ai_training_ok is not True:  # "no" is truthy
+        refusals.append("the record does not say AI training is allowed")
 
     try:
         verified_at = _checked_date(record.verified_at)
@@ -161,8 +164,9 @@ def training_refusals(
         refusals.append("there is no source URL")
     if not (dataset.terms_snapshot or "").strip():
         refusals.append("there is no snapshot of the terms")
-    if license_id in licensing.UNASSERTABLE_LICENSE_IDS:
-        refusals.append(f"{license_id!r} is not a grant of rights")
+    for some_id in (license_id, *licensing.derived_license_ids(record)):
+        if some_id in licensing.UNASSERTABLE_LICENSE_IDS:
+            refusals.append(f"{some_id!r} is not a grant of rights")
 
     preference_override, preference_scope = licensing.ai_scope_from_gen_ai_preference(
         record.gen_ai_preference
@@ -174,15 +178,70 @@ def training_refusals(
         or not (derived.ai_training_ok and licensing.ai_use_permitted(preferred, **use))
     ):
         refusals.append(f"licence {license_id!r} does not allow this AI training")
-    if commercial and not (record.commercial_ok and derived.commercial_ok):
+    if commercial and not (record.commercial_ok is True and derived.commercial_ok):
         refusals.append(f"licence {license_id!r} does not allow commercial use")
+    if commercial and record.revenue_cap_usd is not None:
+        refusals.append(
+            f"commercial use is capped at a revenue of {record.revenue_cap_usd} USD, "
+            "which this gate cannot check"
+        )
 
-    url = record.license_url or ""
-    if "creativecommons.org" in url.lower():
-        url_id, _ = licensing.license_id_from_cc_url(url)
-        if url_id != license_id:
-            refusals.append(f"license_url {url!r} does not match {license_id!r}")
+    refusals.extend(_contradicting_labels(record, licensing))
     return tuple(refusals)
+
+
+#: The restrictions a licence's name or link can state, by the id's token: as words,
+#: and as letters run together (``BY-NC4.0``, ``NCSA``, ``N.C.``). Erring toward
+#: finding one: a wrong refusal can be overridden, a wrong permission cannot be undone
+_RESTRICTIONS = {
+    "NC": (
+        r"\bnc\b",
+        r"bync|ccnc|noncommercial|nocommercial|notforcommercial|researchonly",
+    ),
+    "ND": (r"\bnd\b", r"bynd|ncnd|noderiv|nonderiv"),
+    "SA": (r"\bsa\b", r"bysa|ncsa|sharealike"),
+}
+
+#: The part of a Creative Commons link that names the licence (a port, a ``deed`` or
+#: ``legalcode`` page and a query after it do not change which one)
+_CC_PATH = r"creativecommons\.org/(licenses|publicdomain)/([a-z+-]+)(/\d+\.\d+)?"
+
+
+def _contradicting_labels(record, licensing):
+    """Names and links on ``record`` that say another licence than its ``license_id``.
+
+    A name is not parsed (there are too many ways to write one): it contradicts when
+    it states a restriction the id lacks. A Creative Commons link is compared, version
+    included when the link gives one.
+    """
+    license_id = record.license_id or "unknown"
+    held = set(license_id.upper().split("-"))
+    for field in ("license_name", "license_url"):
+        text = getattr(record, field) or ""
+        words = re.sub(r"[^a-z0-9]+", " ", text.lower())
+        letters = re.sub(r"[^a-z]+", "", text.lower())
+        for token, (word, run) in _RESTRICTIONS.items():
+            if token not in held and (
+                re.search(word, words) or re.search(run, letters)
+            ):
+                yield f"{field} {text!r} states {token}, which {license_id!r} does not"
+    for field in ("license_url", "license_name", "source_url"):
+        text = getattr(record, field) or ""
+        link = re.search(_CC_PATH, text.lower())
+        if link:
+            kind, name, version = link.groups()
+            said, _ = licensing.license_id_from_cc_url(
+                f"https://creativecommons.org/{kind}/{name}{version or ''}/"
+            )
+            expected = license_id
+            if not version:
+                said, expected = (
+                    re.sub(r"-\d+(\.\d+)?$", "", i) for i in (said, expected)
+                )
+            if said != expected:
+                yield f"{field} {text!r} does not match {license_id!r}"
+        elif field == "license_url" and "creativecommons.org" in text.lower():
+            yield f"{field} {text!r} names no licence"
 
 
 def _default_log_path():

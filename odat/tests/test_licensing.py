@@ -202,3 +202,78 @@ def test_the_log_says_what_was_decided_on():
     (use,) = log
     assert use.open_source_model is True and use.verified_at == "2026-01-01"
     assert use.terms_sha256 == sha256(b"the terms").hexdigest()
+
+
+def _edited(**changes):
+    base = dataset_license(
+        "d",
+        "CC-BY-4.0",
+        source_url="https://example.org/d",
+        terms_snapshot="CC BY 4.0",
+        verified_at="2026-01-01",
+    )
+    return replace(base, record=replace(base.record, **changes))
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"license_name": "CC BY-NC 4.0"},
+        {"license_name": "Creative Commons Attribution-NoDerivatives"},
+        {"source_url": "https://creativecommons.org/licenses/by-nc/4.0/"},
+        {"license_url": "HTTPS://CREATIVECOMMONS.ORG/LICENSES/BY-NC/4.0/"},
+        {"revenue_cap_usd": 1_000_000},
+        {"ai_training_ok": "no"},
+        {"commercial_ok": "no"},
+        {"derived_from_license_ids": ["unknown"]},
+        {"rights_verified": False},
+        {"license_name": "CC-BY-NC4.0"},
+        {"license_name": "CC BY-NCv4.0"},
+        {"license_name": "CC-BY-NCSA-4.0"},
+        {"license_name": "CC BYNC 4.0"},
+        {"license_name": "CC BY-N.C."},
+        {"license_name": "CC BY 4.0, no commercial use"},
+        {"license_name": "CC BY 4.0, not for commercial use"},
+        {"license_name": "CC BY 4.0, Non-Derivative"},
+        {"license_name": "CC BY 4.0 (research only)"},
+        {"license_url": "BY-NC 4.0"},
+        {"license_url": "https://opensource.org/licenses/by-nc"},
+        {"license_id": None},
+        {"license_name": "CC_BY_NC_4.0"},
+        {"license_name": "CC  BY-NC"},
+        {"license_name": "CC 4.0 BY-NC"},
+        {"license_name": "CC-NC"},
+        {"license_name": "Attribution-NonCommercial 4.0 International"},
+        {"license_name": "BY-NC-SA 4.0"},
+        {"license_url": "CC BY-NC 4.0"},
+        {"license_url": "https://spdx.org/licenses/CC-BY-NC-4.0.html"},
+        {"license_url": "https://creativecommons.org/licenses/by/3.0/"},
+        {"license_url": "https://creativecommons.org"},
+        {"transformations": [{"kind": "edit", "source_license_id": "PDM-1.0"}]},
+    ],
+    ids=lambda c: next(iter(c)),
+)
+def test_a_hand_edited_record_is_refused(changes):
+    assert training_refusals(_edited(**changes))
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {},
+        {"license_name": "CC BY"},
+        {"license_name": "CC-BY v4.0"},
+        {"license_name": "This dataset is licensed under CC BY 4.0"},
+        {"license_name": "Creative Commons Attribution 3.0 United States"},
+        {"license_url": "https://creativecommons.org/licenses/by/"},
+        {"license_url": "https://creativecommons.org/licenses/by/4.0/legalcode.en"},
+        {"license_url": "https://creativecommons.org/licenses/by/4.0/deed.pt-br"},
+        {"license_url": "https://creativecommons.org/licenses/by/4.0/deed.zh-hans"},
+        {"license_url": "https://creativecommons.org/licenses/by/4.0/?ref=chooser-v1"},
+        {"license_name": "This dataset is licensed under https://creativecommons.org/licenses/by/4.0/"},
+        {"license_name": "Creative Commons Attribution 4.0 International"},
+        {"license_url": "http://creativecommons.org/licenses/by/4.0"},
+    ],
+)
+def test_a_record_that_agrees_with_itself_may_train(changes):
+    assert training_refusals(_edited(**changes)) == ()
